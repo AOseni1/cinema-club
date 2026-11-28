@@ -62,6 +62,8 @@ This document was created on 2026-11-27.
 - `src/utils/library.ts` was recently expanded with unique/canonical environment tag helpers, backward-compatible environment storage, tag synchronization, and unified tagged-movie retrieval
 - `src/utils/library.ts` was cleaned to remove duplicated imports, types, movie-library functions, environment-storage functions, and `getTaggedMovies`; the file now retains one implementation of each function plus custom playlist support
 - `vite.config.ts` - React/Tailwind plugins and `/api/tmdb` proxy
+- `api/tmdb/[...path].js` - Vercel serverless TMDB proxy for production API requests
+- `vercel.json` - Vite build and `dist` output configuration for Vercel
 - `package.json`
 - `eslint.config.js`
 - `tsconfig.json`
@@ -119,6 +121,13 @@ This document was created on 2026-11-27.
 
 - Restore a clean lint run (`npm run lint`) and resolve any remaining ESLint findings.
 - Review whether React effect/lifecycle warnings remain after recent feature additions.
+
+### Deployment
+
+- Vercel deployment requires `TMDB_READ_ACCESS_TOKEN` to be configured in the Vercel project environment settings.
+- Production TMDB requests now pass through `api/tmdb/[...path].js` instead of relying on Vite's development-only proxy.
+- The Vite build and Vercel output directory are explicitly configured in `vercel.json`.
+- The build shown before the serverless proxy was local-build-compatible, so the install warnings shown in the deployment log are not by themselves the build failure.
 
 ### Product features
 
