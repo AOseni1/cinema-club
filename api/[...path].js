@@ -11,7 +11,11 @@ export default async function handler(request, response) {
     request.url,
     `https://${request.headers.host ?? "localhost"}`,
   );
-  const tmdbPath = requestUrl.pathname.replace(/^\/api\/tmdb\/?/, "");
+  const tmdbPrefix = "/api/tmdb/";
+  if (!requestUrl.pathname.startsWith(tmdbPrefix)) {
+    return response.status(404).json({ error: "Unknown API route." });
+  }
+  const tmdbPath = requestUrl.pathname.slice(tmdbPrefix.length);
 
   if (!tmdbPath) {
     return response.status(400).json({ error: "Missing TMDB API path." });
