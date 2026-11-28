@@ -76,7 +76,10 @@ function Discover({ onExploreEnvironment }: DiscoverProps) {
       const response = await fetch(url);
 
       if (!response.ok) {
-        throw new Error("Could not load movies.");
+        const details = await response.text();
+        throw new Error(
+          `Could not load movies (${response.status})${details ? `: ${details}` : ""}`,
+        );
       }
 
       const data: MovieResponse = await response.json();

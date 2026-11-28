@@ -7,12 +7,11 @@ export default async function handler(request, response) {
       .json({ error: "TMDB_READ_ACCESS_TOKEN is not configured." });
   }
 
-  const pathParts = Array.isArray(request.query.path)
-    ? request.query.path
-    : [request.query.path];
-  const tmdbPath = pathParts.filter(Boolean).join("/");
-  const queryIndex = request.url?.indexOf("?") ?? -1;
-  const query = queryIndex >= 0 ? request.url.slice(queryIndex) : "";
+  const requestUrl = new URL(
+    request.url,
+    `https://${request.headers.host ?? "localhost"}`,
+  );
+  const tmdbPath = requestUrl.pathname.replace(/^\/api\/tmdb\/?/, "");
 
   if (!tmdbPath) {
     return response.status(400).json({ error: "Missing TMDB API path." });
@@ -20,7 +19,7 @@ export default async function handler(request, response) {
 
   try {
     const tmdbResponse = await fetch(
-      `https://api.themoviedb.org/3/${tmdbPath}${query}`,
+      `https://api.themoviedb.org/3/${tmdbPath}${requestUrl.search}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
