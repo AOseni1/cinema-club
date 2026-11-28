@@ -62,9 +62,10 @@ This document was created on 2026-11-27.
 - `src/utils/library.ts` was recently expanded with unique/canonical environment tag helpers, backward-compatible environment storage, tag synchronization, and unified tagged-movie retrieval
 - `src/utils/library.ts` was cleaned to remove duplicated imports, types, movie-library functions, environment-storage functions, and `getTaggedMovies`; the file now retains one implementation of each function plus custom playlist support
 - `vite.config.ts` - React/Tailwind plugins and `/api/tmdb` proxy
-- `api/[...path].js` - Vercel catch-all serverless handler for TMDB production API requests under `/api/tmdb/*`
+- `api/tmdb.js` - Vercel Node.js function for TMDB production API requests
 - `vercel.json` - Vite build and `dist` output configuration for Vercel
-- `api/[...path].js` derives the upstream path and query string from the incoming request URL and rejects API paths outside `/api/tmdb/*`
+- `vercel.json` rewrites `/api/tmdb/:path*` to the concrete `/api/tmdb` function, passing the TMDB endpoint in a `path` query parameter
+- `api/tmdb.js` forwards the rewritten endpoint and remaining query parameters to TMDB
 - `package.json`
 - `eslint.config.js`
 - `tsconfig.json`
@@ -127,7 +128,7 @@ This document was created on 2026-11-27.
 ### Deployment
 
 - Vercel deployment requires `TMDB_READ_ACCESS_TOKEN` to be configured in the Vercel project environment settings.
-- Production TMDB requests now pass through `api/[...path].js` instead of relying on Vite's development-only proxy.
+- Production TMDB requests now pass through `api/tmdb.js` via an explicit Vercel rewrite instead of relying on Vite's development-only proxy.
 - The Vite build and Vercel output directory are explicitly configured in `vercel.json`.
 - The Home page's sample movies are currently hard-coded; actual TMDB requests occur in Discover and movie keyword lookup.
 - Discover reports the HTTP status/body for failed movie requests to make deployment errors diagnosable.
@@ -152,7 +153,7 @@ This document was created on 2026-11-27.
 - **Backward compatibility:** `getEnvironmentCollection()` accepts an older environment format that stored only an array of tags.
 - **Default normalization:** Missing personal fields are normalized with safe defaults in `getLibrary()`.
 - **TMDB proxy:** Browser requests use `/api/tmdb`; Vite rewrites them to TMDB `/3` and uses `TMDB_READ_ACCESS_TOKEN` for authorization.
-- **Vercel proxy path handling:** A root-level `api/[...path].js` handler catches API requests, restricts handling to `/api/tmdb/*`, derives the TMDB endpoint from the incoming URL pathname, and forwards its query string.
+- **Vercel proxy path handling:** Use a concrete root `api/tmdb.js` function and explicit rewrite for `/api/tmdb/:path*`; the handler reads its endpoint from `path`, validates path segments, and forwards remaining query parameters.
 - **Genre filtering:** Discover supports multiple independently toggled genre IDs. Selected IDs are joined with commas and passed as TMDB `with_genres`; headings and filters display all active genre names.
 - **TMDB keyword mapping:** Keywords are normalized before matching. Mapping is constrained to names that exist in `ENVIRONMENT_CATALOGUE`, preventing arbitrary TMDB terms from becoming catalogue tags.
 - **Keyword alias strategy:** `KEYWORD_ALIASES` maps TMDB terminology and nationality/place phrases to one or more canonical catalogue names.
@@ -227,4 +228,4 @@ There are **8** atmospheres in `ATMOSPHERES`:
 
 ## 7. Exact Next Development Step
 
-Redeploy the root-level `api/[...path].js` catch-all to Vercel and test Discover's popular-movies request. Confirm the deployment uses the repository root and contains this API file. If it still fails, use the expanded error message to identify whether the response is from the Vercel function or TMDB, and confirm `TMDB_READ_ACCESS_TOKEN` is configured in the Vercel Production environment before proceeding with tag-to-Playlists navigation.
+ReCommit and deploy the concrete `api/tmdb.js` function plus its rewrite in `vercel.json` to the connected `cinema-club` branch. Confirm the deployment lists `/api/tmdb` as a function and test Discover's popular-movies request. If it still fails, inspect the function invocation logs and expanded error message, and confirm `TMDB_READ_ACCESS_TOKEN` is configured in the Vercel Production environment before proceeding with tag-to-Playlists navigation.

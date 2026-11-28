@@ -11,19 +11,23 @@ export default async function handler(request, response) {
     request.url,
     `https://${request.headers.host ?? "localhost"}`,
   );
-  const tmdbPrefix = "/api/tmdb/";
-  if (!requestUrl.pathname.startsWith(tmdbPrefix)) {
-    return response.status(404).json({ error: "Unknown API route." });
-  }
-  const tmdbPath = requestUrl.pathname.slice(tmdbPrefix.length);
+  const requestedPath = requestUrl.searchParams.get("path") ?? "";
+  const pathSegments = requestedPath.split("/").filter(Boolean);
 
-  if (!tmdbPath) {
+  if (
+    pathSegments.length === 0 ||
+    pathSegments.some((segment) => segment === "." || segment === "..")
+  ) {
     return response.status(400).json({ error: "Missing TMDB API path." });
   }
 
+  requestUrl.searchParams.delete("path");
+  const tmdbPath = pathSegments.map(encodeURIComponent).join("/");
+  const query = requestUrl.searchParams.toString();
+
   try {
     const tmdbResponse = await fetch(
-      `https://api.themoviedb.org/3/${tmdbPath}${requestUrl.search}`,
+      `https://api.themoviedb.org/3/${tmdbPath}${query ? `?${query}` : ""}`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
