@@ -1,6 +1,6 @@
 # Cinema Club Master Context
 
-Last updated: 2026-11-27
+Last updated: 2026-12-04
 
 ## 1. Current Project Architecture
 
@@ -11,6 +11,8 @@ Cinema Club is a client-side React + TypeScript film journal and discovery app b
 - **Styling:** Tailwind CSS 4 through `@tailwindcss/vite`, plus global CSS in `src/index.css`
 - **Icons:** `lucide-react`
 - **Primary data source:** TMDB through a Vite development proxy at `/api/tmdb`
+- **Production API:** The `/api/tmdb/:path*` rewrite forwards to a concrete Vercel `api/tmdb.js` function
+- **Static discoverability:** `index.html` includes rich title, description, Open Graph, Twitter card, robots, theme, and WebApplication JSON-LD metadata plus a fallback homepage summary in `#root`
 - **Persistence:** Browser `localStorage`; no backend or database
 - **Navigation:** In-app view switching through `activeNav`; no router dependency
 - **Visual direction:** Dark cinematic interface with gold accents, serif italics, modal overlays, and responsive grids
@@ -23,6 +25,7 @@ Cinema Club is a client-side React + TypeScript film journal and discovery app b
 4. `src/pages/LibraryPage.tsx` reads and updates watchlist, watched, and removal state.
 5. `src/pages/Playlists.tsx` matches tagged movies to destinations and atmospheres.
 6. TMDB movie keywords are translated into environment tags by `src/data/environmentKeywords.ts`.
+7. Environment tags can route from Discover, the library, and movie modals into matching Playlists collections.
 
 ## 2. Files Created or Modified
 
@@ -42,6 +45,7 @@ This document was created on 2026-11-27.
 - `src/pages/Discover.tsx` - TMDB popular/search discovery, genre loading/filtering, and movie selection
 - `src/pages/LibraryPage.tsx` - personal library, filters, watched state, and removal
 - `src/pages/Playlists.tsx` - destination and atmosphere collections matched against tagged movies
+- `src/App.tsx` owns in-app navigation, environment selection, and return-navigation state
 
 ### Components
 
@@ -111,19 +115,25 @@ This document was created on 2026-11-27.
 - Matching-movie counts and matching-movie popups
 - Library statistics for total, watched, and to-watch counts
 - Custom playlist persistence and library/playlist utility functions
+- Environment-tag navigation from Discover, library cards, and movie modals into matching destination or atmosphere collections
+- Return-to-origin navigation after leaving the Playlists page through an environment tag
+- Playlist selected-environment context, matching collection detection, direct tagged-movie results, and movie removal/refresh handling
+- Concrete Vercel TMDB serverless function and `/api/tmdb/:path*` rewrite
+- Improved TMDB poster and image fallback handling
 - Verified production build after utility duplication cleanup
+- Build verification completed on 2026-11-30 with `npm run build`
 
 ## 3A. Significant Work In Progress
 
-- **Making tags link to the Playlists page:** Environment tags are not yet routed or linked to matching destinations/atmospheres as navigation actions. The keyword and catalogue work is now more reliable, but no tag-to-playlist navigation implementation exists.
-- **Additional started work:** The exact third item is not currently recalled. It should not be guessed or documented as fact until identified.
+- **Lint cleanup:** `npm run lint` is currently blocked by a React Hooks rule in `src/pages/Discover.tsx`; the effect calls `loadGenres()` and `loadMovies()` synchronously and also lacks an `loadMovies` dependency.
+- **Deployment verification:** The concrete Vercel API route is implemented, but a live TMDB request/deployment environment check has not been recorded in this document.
 
 ## 4. Outstanding Tasks
 
 ### Build and lint blockers
 
-- Restore a clean lint run (`npm run lint`) and resolve any remaining ESLint findings.
-- Review whether React effect/lifecycle warnings remain after recent feature additions.
+- Fix the Discover initial-load effect lint violation in `src/pages/Discover.tsx` and restore a clean `npm run lint` run.
+- Recheck React effect/lifecycle warnings after the lint fix.
 
 ### Deployment
 
@@ -132,12 +142,12 @@ This document was created on 2026-11-27.
 - The Vite build and Vercel output directory are explicitly configured in `vercel.json`.
 - The Home page's sample movies are currently hard-coded; actual TMDB requests occur in Discover and movie keyword lookup.
 - Discover reports the HTTP status/body for failed movie requests to make deployment errors diagnosable.
+- Confirm that `TMDB_READ_ACCESS_TOKEN` is available in the Vercel environment and verify the production `/api/tmdb` endpoint from the deployed app.
 
 ### Product features
 
-- Make environment tags in `src/components/MovieModal.tsx` and library/movie views navigate or link to matching entries on `src/pages/Playlists.tsx`, while preserving the modal or appropriate return state.
 - Replace the static home-page movie and destination data with real catalogue-backed or TMDB-backed data.
-- Wire "Create a playlist" and Home "Explore all" actions.
+- Wire the Home "Explore all" action.
 - Make home destination recommendations return matching movies instead of a placeholder message.
 - Replace static random selection with a data-backed movie recommendation mechanism.
 - Improve catalogue search UX; the current modal displays only the first 40 catalogue suggestions.
@@ -159,7 +169,8 @@ This document was created on 2026-11-27.
 - **Keyword alias strategy:** `KEYWORD_ALIASES` maps TMDB terminology and nationality/place phrases to one or more canonical catalogue names.
 - **Keyword fallback:** Exact catalogue matches and multi-word catalogue names contained in longer TMDB keywords are also resolved, while broad one-word catalogue matches are avoided.
 - **Environment tags:** Catalogue tags are canonicalized when matching, but custom tags remain valid strings.
-- **Tag navigation:** Environment tags are currently display/edit elements only and do not yet navigate to a preselected Playlists collection.
+- **Tag navigation:** Environment tags in Discover, library cards, and movie modals route to Playlists through `onExploreEnvironment`; Playlists derives matching destinations/atmospheres and displays direct environment matches.
+- **Return navigation:** `App.tsx` remembers the originating navigation state and Playlists' Back action restores it while clearing the selected environment.
 - **Environment matching:** Destination and atmosphere cards match tags case-insensitively.
 - **Environment catalogue:** Tags contain a name, category, and aliases; aliases are currently empty but supported for future synonyms.
 - **Client-only state:** Library and tag data do not currently synchronize across devices or tabs via a backend.
@@ -228,4 +239,4 @@ There are **8** atmospheres in `ATMOSPHERES`:
 
 ## 7. Exact Next Development Step
 
-ReCommit and deploy the concrete `api/tmdb.js` function plus its rewrite in `vercel.json` to the connected `cinema-club` branch. Confirm the deployment lists `/api/tmdb` as a function and test Discover's popular-movies request. If it still fails, inspect the function invocation logs and expanded error message, and confirm `TMDB_READ_ACCESS_TOKEN` is configured in the Vercel Production environment before proceeding with tag-to-Playlists navigation.
+Fix the initial Discover loading effect so `npm run lint` passes. The smallest safe approach is to move initial genre/movie loading into a one-time data-loading effect or extract the async calls so the hook dependency graph is complete and synchronous `setState` calls are no longer made from the effect body. After lint passes, deploy the existing `api/tmdb.js` implementation and verify `/api/tmdb/discover/popular` through Discover; confirm `TMDB_READ_ACCESS_TOKEN` is configured in the Vercel Production environment if the request fails. Then continue with the static Home data and recommendation improvements.
