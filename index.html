@@ -4,10 +4,63 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>cinema-club</title>
+    <meta
+      name="description"
+      content="Cinema Club is a personal film journal for discovering movies, building watchlists, tracking watched films, writing reviews, and curating collections by destination and atmosphere."
+    />
+    <meta
+      name="keywords"
+      content="cinema, movies, film journal, watchlist, movie discovery, personal ratings, film reviews, movie playlists"
+    />
+    <meta name="author" content="Cinema Club" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0b0b0d" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Cinema Club" />
+    <meta property="og:title" content="Cinema Club — Your Personal Film Journal" />
+    <meta
+      property="og:description"
+      content="Discover films, track what you've watched, save your watchlist, and create cinema collections inspired by places, moods, and environments."
+    />
+    <meta property="og:image" content="/favicon.svg" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Cinema Club — Your Personal Film Journal" />
+    <meta
+      name="twitter:description"
+      content="Discover films, track what you've watched, save your watchlist, and create collections by destination and atmosphere."
+    />
+    <meta name="twitter:image" content="/favicon.svg" />
+
+    <title>Cinema Club — Discover and Journal Movies</title>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Cinema Club",
+        "applicationCategory": "EntertainmentApplication",
+        "description": "A personal film journal for discovering movies, tracking watched films, maintaining a watchlist, and curating environment-based collections."
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main>
+        <h1>Cinema Club — Your Personal Film Journal</h1>
+        <p>
+          Discover movies, build a personal watchlist, track films you've watched,
+          add ratings and reviews, and explore curated destinations and atmospheres
+          for your next viewing experience.
+        </p>
+        <nav aria-label="Cinema Club features">
+          <span>Discover</span>
+          <span>My Library</span>
+          <span>Playlists</span>
+        </nav>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
