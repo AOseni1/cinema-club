@@ -5,7 +5,6 @@ import {
   Library,
   ListMusic,
   Search,
-  Sparkles,
   Dices,
   ChevronRight,
   Star,
@@ -76,9 +75,7 @@ const destinations = [
 ];
 
 function App() {
-  const [selectedMovie, setSelectedMovie] = useState<
-    (typeof movies)[number] | null
-  >(null);
+  const [selectedMovie] = useState<(typeof movies)[number] | null>(null);
 
   const [selectedDestination, setSelectedDestination] = useState("");
 
