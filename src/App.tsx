@@ -90,6 +90,7 @@ function App() {
   );
 
   const [returnNav, setReturnNav] = useState("Discover");
+  const [featuredMovie, setFeaturedMovie] = useState(movies[0]);
 
   function handleExploreEnvironment(environment: string) {
     if (activeNav !== "Playlists") {
@@ -106,10 +107,12 @@ function App() {
     setActiveNav(returnNav);
   }
 
-  function rollTheDice() {
+  const rollTheDice = () => {
     const randomIndex = Math.floor(Math.random() * movies.length);
-    setSelectedMovie(movies[randomIndex]);
-  }
+    const randomMovie = movies[randomIndex];
+
+    setFeaturedMovie(randomMovie);
+  };
 
   return (
     <div className="min-h-screen bg-[#0b0b0d] text-[#f5f0e8]">
@@ -202,95 +205,104 @@ function App() {
       )}
       {activeNav === "Home" ? (
         <main className="mx-auto max-w-7xl space-y-20 px-6 py-12">
-          {/* Welcome */}
-          <section>
-            <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#c49a5a]">
-              Your private cinema
-            </p>
+          {/* Editorial Hero */}
+          <section className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-[#171614]">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_50%,rgba(196,154,90,0.13),transparent_55%)]" />
 
-            <h2 className="text-4xl font-light tracking-tight md:text-6xl">
-              Good evening.
-              <br />
-              <span className="font-serif italic text-[#c49a5a]">
-                What are we feeling tonight?
-              </span>
-            </h2>
+            <div className="relative grid items-center gap-10 px-7 py-12 md:grid-cols-[1.1fr_0.9fr] md:px-14 md:py-16">
+              {/* Editorial introduction */}
+              <div className="relative z-10">
+                <p className="mb-6 text-[11px] uppercase tracking-[0.35em] text-[#c49a5a]">
+                  Your private cinema · Est. 2026
+                </p>
 
-            <p className="mt-5 max-w-xl text-sm leading-7 text-white/45">
-              A world of cinema, curated around you. Discover something new,
-              revisit an old favorite, or let the universe decide.
-            </p>
-          </section>
+                <h2 className="max-w-xl text-5xl font-light leading-[1.12] tracking-tight md:text-7xl">
+                  Follow a feeling.
+                  <br />
+                  <span className="font-serif italic text-[#c49a5a]">
+                    Find a film.
+                  </span>
+                </h2>
 
-          {/* Movie Picker */}
-          <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#30261b] via-[#171514] to-[#101014] p-8 md:p-12">
-            <div className="absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[#c49a5a]/10 blur-3xl" />
+                <p className="mt-7 max-w-md text-sm leading-7 text-white/55 md:text-base">
+                  A personal space to discover, collect, and remember the films
+                  that move you. Find your next favorite through the places,
+                  moods, and moments you love.
+                </p>
 
-            <div className="relative z-10 max-w-2xl">
-              <div className="mb-6 flex items-center gap-2 text-[#d4ad70]">
-                <Sparkles size={18} />
-                <span className="text-xs uppercase tracking-[0.3em]">
-                  The nightly ritual
-                </span>
-              </div>
+                <div className="mt-9 flex flex-wrap gap-3">
+                  <button
+                    onClick={() => {
+                      setActiveNav("Discover");
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="rounded-full bg-[#c49a5a] px-7 py-3.5 text-sm font-medium text-[#151515] transition hover:bg-[#dfbd85] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d4ad70]"
+                  >
+                    Explore films
+                  </button>
 
-              <h3 className="text-3xl font-light md:text-5xl">
-                Too many movies.
-                <br />
-                <span className="font-serif italic text-[#d4ad70]">
-                  Not enough evenings.
-                </span>
-              </h3>
+                  <button
+                    onClick={rollTheDice}
+                    className="flex items-center gap-2 rounded-full border border-white/20 px-7 py-3.5 text-sm text-white/85 transition hover:border-[#c49a5a]/60 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d4ad70]"
+                  >
+                    <Dices size={17} />
+                    Roll the dice - Surprise me
+                  </button>
+                </div>
 
-              <p className="mt-5 max-w-md text-sm leading-7 text-white/50">
-                Let us find something worth staying in for. Get a personalized
-                suggestion or leave it entirely to chance.
-              </p>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <button
-                  onClick={rollTheDice}
-                  className="flex items-center gap-2 rounded-full bg-[#c49a5a] px-6 py-3 text-sm font-semibold text-black transition hover:bg-[#dfbd85]"
-                >
-                  <Dices size={18} />
-                  Roll the dice
-                </button>
-
-                <button
-                  onClick={rollTheDice}
-                  className="flex items-center gap-2 rounded-full border border-white/20 px-6 py-3 text-sm text-white transition hover:bg-white/10"
-                >
-                  <Sparkles size={17} />
-                  Surprise me
-                </button>
-              </div>
-
-              {selectedMovie && (
-                <div className="mt-8 rounded-2xl border border-[#c49a5a]/40 bg-black/40 p-5">
-                  <p className="mb-3 text-xs uppercase tracking-widest text-[#d4ad70]">
-                    🎲 The universe has spoken
-                  </p>
-                  <div className="flex items-center gap-4">
+                {selectedMovie && (
+                  <div className="mt-8 flex max-w-md items-center gap-4 border-t border-white/10 pt-6">
                     <img
                       src={selectedMovie.poster}
                       alt={`${selectedMovie.title} poster`}
-                      className="h-24 w-16 rounded-lg object-cover"
+                      className="h-20 w-14 rounded-md object-cover"
                     />
                     <div>
-                      <h4 className="text-xl font-semibold">
-                        {selectedMovie.title}
-                      </h4>
-                      <p className="mt-1 text-sm text-white/50">
-                        {selectedMovie.year} · {selectedMovie.genre}
+                      <p className="text-[10px] uppercase tracking-widest text-[#c49a5a]">
+                        Tonight's selection
                       </p>
-                      <p className="mt-1 flex items-center gap-1 text-sm text-[#d4ad70]">
-                        <Star size={13} fill="currentColor" />
+                      <h3 className="mt-1 text-base font-medium">
+                        {selectedMovie.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-white/45">
+                        {selectedMovie.year} · {selectedMovie.genre} · ★{" "}
                         {selectedMovie.rating}
                       </p>
                     </div>
                   </div>
+                )}
+              </div>
+
+              {/* Featured film */}
+              <div className="relative mx-auto w-full max-w-[340px]">
+                <div className="absolute -inset-5 rounded-full bg-[#c49a5a]/10 blur-3xl" />
+
+                <div className="relative overflow-hidden rounded-xl border border-white/15 shadow-2xl shadow-black/60 transition duration-500 hover:scale-[1.02]">
+                  <img
+                    src={featuredMovie.poster}
+                    alt={`${featuredMovie.title} poster`}
+                    className="aspect-[2/3] w-full object-cover"
+                  />
+
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/70 to-transparent p-6 pt-28">
+                    <p className="text-[10px] uppercase tracking-[0.3em] text-[#d4ad70]">
+                      Your next film
+                    </p>
+
+                    <h3 className="mt-2 font-serif text-2xl text-white">
+                      {featuredMovie.title}
+                    </h3>
+
+                    <p className="mt-1 text-xs text-white/65">
+                      {featuredMovie.year} · {featuredMovie.genre}
+                    </p>
+                  </div>
                 </div>
-              )}
+
+                <p className="mt-5 text-center text-[10px] uppercase tracking-[0.3em] text-white/35">
+                  Cinema is a feeling.
+                </p>
+              </div>
             </div>
           </section>
 
