@@ -1,75 +1,54 @@
-# React + TypeScript + Vite
+Cinema Club 🎬
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A personal film journal and discovery experience built around the moods, places, and atmospheres that make cinema memorable.
 
-Currently, two official plugins are available:
+Live Application · GitHub Repository
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Overview
 
-## React Compiler
+Cinema Club is a movie discovery and personal journaling application designed to make finding your next film more personal and experiential.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Rather than relying exclusively on traditional genre-based discovery, Cinema Club introduces an environment-based discovery experience, allowing users to explore films through destinations, atmospheres, and visual themes.
 
-## Expanding the ESLint configuration
+Features
+Movie Discovery: Search and explore films using TMDB.
+Personal Library: Organize watchlists, watched films, favorites, and personal ratings.
+Film Journaling: Record reviews and viewing dates.
+Atmosphere-Based Discovery: Explore films through curated environments such as Neon Nights, Rainy Days, and Golden Horizons.
+Smart Environment Suggestions: Connect movie keywords with a searchable environment catalogue.
+Custom Playlists: Create personalized movie collections.
+Responsive Experience: Browse Cinema Club across desktop and mobile devices.
+Technology Stack
+React 19
+TypeScript
+Vite
+Tailwind CSS 4
+TMDB API
+Vercel Serverless Functions
+Browser localStorage
+Engineering Highlights
+Modular application structure separating pages, components, data, and utilities.
+Reusable movie and library functionality.
+Custom environment-tag normalization and matching.
+Backward-compatible localStorage data handling.
+API integration through a server-side proxy.
+Responsive navigation and interactive filtering.
+Architecture Decisions
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Cinema Club uses browser-based persistence to provide a lightweight personal experience without requiring account creation or a database.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Movie discovery data is retrieved through TMDB, while personal library information, ratings, reviews, and environment preferences are stored locally.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Environment tags are maintained independently of the primary movie library, allowing users to curate movie atmospheres even before adding a film to their collection.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Future Improvements
+Automated component and utility testing.
+Enhanced keyboard navigation and accessibility.
+Cloud-based synchronization and user authentication.
+Expanded movie recommendation capabilities.
+Improved personalized discovery experiences.
+Acknowledgments
 
-```
+Movie metadata and discovery functionality are powered by The Movie Database (TMDB).
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+This product uses the TMDB API but is not endorsed or certified by TMDB.
