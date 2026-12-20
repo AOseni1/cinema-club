@@ -33,9 +33,12 @@ export default function DestinationRecommendations({
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12_000);
 
     async function loadRecommendations() {
       setLoading(true);
@@ -52,13 +55,15 @@ export default function DestinationRecommendations({
           Promise.allSettled(
             searchTerms.map(async (term) => {
               const params = new URLSearchParams({
-                path: "search/movie",
                 query: term,
                 include_adult: "false",
                 page: "1",
               });
 
-              const response = await fetch(`/api/tmdb?${params}`);
+              const response = await fetch(
+                `/api/tmdb/search/movie?${params.toString()}`,
+                { signal: controller.signal },
+              );
 
               if (!response.ok) {
                 throw new Error(`Movie search failed: ${term}`);
@@ -72,11 +77,13 @@ export default function DestinationRecommendations({
           Promise.allSettled(
             searchTerms.map(async (term) => {
               const params = new URLSearchParams({
-                path: "search/keyword",
                 query: term,
               });
 
-              const response = await fetch(`/api/tmdb?${params}`);
+              const response = await fetch(
+                `/api/tmdb/search/keyword?${params.toString()}`,
+                { signal: controller.signal },
+              );
 
               if (!response.ok) {
                 throw new Error(`Keyword search failed: ${term}`);
@@ -117,7 +124,6 @@ export default function DestinationRecommendations({
         // Add TMDB discover results where matching keywords exist.
         if (keywordIds.length > 0) {
           const params = new URLSearchParams({
-            path: "discover/movie",
             with_keywords: keywordIds.join("|"),
             sort_by: "vote_average.desc",
             "vote_count.gte": "20",
@@ -125,7 +131,10 @@ export default function DestinationRecommendations({
           });
 
           try {
-            const response = await fetch(`/api/tmdb?${params}`);
+            const response = await fetch(
+              `/api/tmdb/discover/movie?${params.toString()}`,
+              { signal: controller.signal },
+            );
 
             if (response.ok) {
               const data: MovieResponse = await response.json();
@@ -161,12 +170,15 @@ export default function DestinationRecommendations({
           console.error("Destination recommendations failed:", err);
 
           setError(
-            err instanceof Error
-              ? err.message
-              : "Something went wrong loading recommendations.",
+            err instanceof DOMException && err.name === "AbortError"
+              ? "Recommendation loading timed out. Please try again."
+              : err instanceof Error
+                ? err.message
+                : "Something went wrong loading recommendations.",
           );
         }
       } finally {
+        window.clearTimeout(timeoutId);
         if (!cancelled) {
           setLoading(false);
         }
@@ -177,8 +189,10 @@ export default function DestinationRecommendations({
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
-  }, [destination]);
+  }, [destination, retryKey]);
 
   return (
     <div>
@@ -214,7 +228,7 @@ export default function DestinationRecommendations({
           <p className="text-sm text-white/60">{error}</p>
 
           <button
-            onClick={() => window.location.reload()}
+            onClick={() => setRetryKey((current) => current + 1)}
             className="mt-5 text-sm text-[#d4ad70] hover:underline"
           >
             Try again

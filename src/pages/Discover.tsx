@@ -20,28 +20,10 @@ function Discover({ onExploreEnvironment }: DiscoverProps) {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [genres, setGenres] = useState<Genre[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadingGenres, setLoadingGenres] = useState(true);
   const [error, setError] = useState("");
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
-
-  // Load available TMDB genres
-  async function loadGenres() {
-    try {
-      const response = await fetch("/api/tmdb/genre/movie/list");
-
-      if (!response.ok) {
-        throw new Error("Could not load movie genres.");
-      }
-
-      const data: { genres: Genre[] } = await response.json();
-      setGenres(data.genres ?? []);
-    } catch (err) {
-      console.error("Genre loading failed:", err);
-    } finally {
-      setLoadingGenres(false);
-    }
-  }
 
   // Load movies using search and multiple genre filters
   async function loadMovies(
@@ -115,8 +97,86 @@ function Discover({ onExploreEnvironment }: DiscoverProps) {
   }
 
   useEffect(() => {
-    loadGenres();
-    loadMovies("", []);
+    let cancelled = false;
+    const genresController = new AbortController();
+    const moviesController = new AbortController();
+    const genresTimeout = window.setTimeout(
+      () => genresController.abort(),
+      12_000,
+    );
+    const moviesTimeout = window.setTimeout(
+      () => moviesController.abort(),
+      12_000,
+    );
+
+    async function loadInitialGenres() {
+      try {
+        const response = await fetch("/api/tmdb/genre/movie/list", {
+          signal: genresController.signal,
+        });
+
+        if (cancelled) return;
+
+        if (response.ok) {
+          const data: { genres: Genre[] } = await response.json();
+          setGenres(data.genres ?? []);
+        } else {
+          console.error("Genre loading failed:", response.status);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Genre loading failed:", err);
+        }
+      } finally {
+        window.clearTimeout(genresTimeout);
+        if (!cancelled) setLoadingGenres(false);
+      }
+    }
+
+    async function loadInitialMovies() {
+      try {
+        const response = await fetch("/api/tmdb/movie/popular", {
+          signal: moviesController.signal,
+        });
+
+        if (cancelled) return;
+
+        if (response.ok) {
+          const data: MovieResponse = await response.json();
+          setMovies(data.results ?? []);
+        } else {
+          const details = await response.text();
+          setError(
+            `Could not load movies (${response.status})${details ? `: ${details}` : ""}`,
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.error("Movie loading failed:", err);
+          setError(
+            err instanceof DOMException && err.name === "AbortError"
+              ? "Movie loading timed out. Please try again."
+              : err instanceof Error
+                ? err.message
+                : "Something went wrong.",
+          );
+        }
+      } finally {
+        window.clearTimeout(moviesTimeout);
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void loadInitialGenres();
+    void loadInitialMovies();
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(genresTimeout);
+      window.clearTimeout(moviesTimeout);
+      genresController.abort();
+      moviesController.abort();
+    };
   }, []);
 
   const selectedGenreNames = genres

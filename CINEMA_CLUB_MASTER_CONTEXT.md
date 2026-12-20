@@ -1,6 +1,6 @@
 # Cinema Club Master Context
 
-Last updated: 2026-12-04
+Last updated: 2026-12-20
 
 ## 1. Current Project Architecture
 
@@ -11,6 +11,8 @@ Cinema Club is a client-side React + TypeScript film journal and discovery app b
 - **Styling:** Tailwind CSS 4 through `@tailwindcss/vite`, plus global CSS in `src/index.css`
 - **Icons:** `lucide-react`
 - **Primary data source:** TMDB through a Vite development proxy at `/api/tmdb`
+- **Destination recommendations:** TMDB title/keyword searches and keyword-based discover results
+- **Random discovery:** Home “Roll the dice” fetches a popular TMDB movie and falls back to the static featured collection
 - **Production API:** The `/api/tmdb/:path*` rewrite forwards to a concrete Vercel `api/tmdb.js` function
 - **Static discoverability:** `index.html` includes rich title, description, Open Graph, Twitter card, robots, theme, and WebApplication JSON-LD metadata plus a fallback homepage summary in `#root`
 - **Persistence:** Browser `localStorage`; no backend or database
@@ -26,6 +28,7 @@ Cinema Club is a client-side React + TypeScript film journal and discovery app b
 5. `src/pages/Playlists.tsx` matches tagged movies to destinations and atmospheres.
 6. TMDB movie keywords are translated into environment tags by `src/data/environmentKeywords.ts`.
 7. Environment tags can route from Discover, the library, and movie modals into matching Playlists collections.
+8. `src/pages/DestinationRecommendations.tsx` searches TMDB by destination name and environment terms.
 
 ## 2. Files Created or Modified
 
@@ -45,6 +48,7 @@ This document was created on 2026-11-27.
 - `src/pages/Discover.tsx` - TMDB popular/search discovery, genre loading/filtering, and movie selection
 - `src/pages/LibraryPage.tsx` - personal library, filters, watched state, and removal
 - `src/pages/Playlists.tsx` - destination and atmosphere collections matched against tagged movies
+- `src/pages/DestinationRecommendations.tsx` - TMDB-backed destination recommendation results
 - `src/App.tsx` owns in-app navigation, environment selection, and return-navigation state
 
 ### Components
@@ -56,6 +60,7 @@ This document was created on 2026-11-27.
 
 - `src/data/atmospheres.ts` - 8 atmosphere collections
 - `src/data/destinations.ts` - 10 destination collections
+- `src/data/destinations.ts` now includes Unsplash destination imagery and environment matching terms
 - `src/data/environmentKeywords.ts` - TMDB keyword-to-environment mappings
 - `src/data/environmentKeywords.ts` was recently expanded with catalogue-backed normalization, explicit TMDB-to-catalogue aliases, exact catalogue matching, and multi-word catalogue-name matching
 - `src/data/environmentCatalogue.ts` - master environment catalogue and search/filter helpers
@@ -89,11 +94,17 @@ This document was created on 2026-11-27.
 
 - Responsive application shell with desktop and mobile navigation
 - Home page with:
-  - Static nightly movie picker
-  - Destination cards
+  - Editorial hero layout
+  - TMDB-backed “Roll the dice” random popular-movie picker
+  - Featured-movie selection and static fallback collection
+  - Destination cards with Unsplash imagery
   - Featured movie cards
   - Create-playlist call-to-action
+- Destination recommendation pages that combine TMDB title searches, exact keyword searches, and keyword-based discovery
+- Destination requests use direct TMDB proxy routes and cancel after 12 seconds, with an in-place retry action
+- Unsplash destination imagery with gradient fallbacks
 - TMDB popular-movie loading and movie title search
+- Discover initial genres and popular movies load independently, with 12-second request cancellation
 - Discover now includes HTTP status and response details when movie requests fail
 - Movie details modal
 - Personal library with add/remove behavior
@@ -121,35 +132,37 @@ This document was created on 2026-11-27.
 - Concrete Vercel TMDB serverless function and `/api/tmdb/:path*` rewrite
 - Improved TMDB poster and image fallback handling
 - Verified production build after utility duplication cleanup
-- Build verification completed on 2026-11-30 with `npm run build`
+- Build verification completed on 2026-12-20 with `npm run build`
+- Discover lint verification completed on 2026-12-20 with `npm run lint`
+- Destination loading and route verification completed on 2026-12-20 with lint and production build
 
 ## 3A. Significant Work In Progress
 
-- **Lint cleanup:** `npm run lint` is currently blocked by a React Hooks rule in `src/pages/Discover.tsx`; the effect calls `loadGenres()` and `loadMovies()` synchronously and also lacks an `loadMovies` dependency.
 - **Deployment verification:** The concrete Vercel API route is implemented, but a live TMDB request/deployment environment check has not been recorded in this document.
 
 ## 4. Outstanding Tasks
 
-### Build and lint blockers
+### Resolved build and lint work
 
-- Fix the Discover initial-load effect lint violation in `src/pages/Discover.tsx` and restore a clean `npm run lint` run.
-- Recheck React effect/lifecycle warnings after the lint fix.
+- The Discover mount-only async effect now loads genres and popular movies without synchronous state updates.
+- The unused initial-load genre helper was removed.
+- `npm run lint` and `npm run build` pass as of 2026-12-20.
 
 ### Deployment
 
 - Vercel deployment requires `TMDB_READ_ACCESS_TOKEN` to be configured in the Vercel project environment settings.
 - Production TMDB requests now pass through `api/tmdb.js` via an explicit Vercel rewrite instead of relying on Vite's development-only proxy.
 - The Vite build and Vercel output directory are explicitly configured in `vercel.json`.
-- The Home page's sample movies are currently hard-coded; actual TMDB requests occur in Discover and movie keyword lookup.
+- The Home featured collection remains partly hard-coded, while “Roll the dice” performs live TMDB popular-movie requests.
 - Discover reports the HTTP status/body for failed movie requests to make deployment errors diagnosable.
 - Confirm that `TMDB_READ_ACCESS_TOKEN` is available in the Vercel environment and verify the production `/api/tmdb` endpoint from the deployed app.
 
 ### Product features
 
-- Replace the static home-page movie and destination data with real catalogue-backed or TMDB-backed data.
+- Replace the remaining static home-page featured-movie data with a broader catalogue-backed or TMDB-backed collection.
 - Wire the Home "Explore all" action.
-- Make home destination recommendations return matching movies instead of a placeholder message.
-- Replace static random selection with a data-backed movie recommendation mechanism.
+- Improve destination recommendation ranking and relevance beyond title/keyword matching.
+- Improve random-movie filtering and avoid repeated selections.
 - Improve catalogue search UX; the current modal displays only the first 40 catalogue suggestions.
 - Review and broaden TMDB keyword mappings.
 - Add data migration/validation if existing `localStorage` schemas change.
@@ -172,6 +185,10 @@ This document was created on 2026-11-27.
 - **Tag navigation:** Environment tags in Discover, library cards, and movie modals route to Playlists through `onExploreEnvironment`; Playlists derives matching destinations/atmospheres and displays direct environment matches.
 - **Return navigation:** `App.tsx` remembers the originating navigation state and Playlists' Back action restores it while clearing the selected environment.
 - **Environment matching:** Destination and atmosphere cards match tags case-insensitively.
+- **Destination imagery:** Each destination uses a remote Unsplash image; the card retains a gradient fallback if no image is present.
+- **Destination recommendations:** `DestinationRecommendations.tsx` deduplicates title and exact-keyword matches, adds high-rated TMDB keyword discovery results, sorts by rating, and limits the result set to 40 films.
+- **Destination recommendation requests:** Uses direct `/api/tmdb/search/movie`, `/api/tmdb/search/keyword`, and `/api/tmdb/discover/movie` routes, with a 12-second cancellation timeout and retry action.
+- **Random discovery:** “Roll the dice” requests the TMDB popular endpoint and chooses a random result; failures return a static local movie fallback.
 - **Environment catalogue:** Tags contain a name, category, and aliases; aliases are currently empty but supported for future synonyms.
 - **Client-only state:** Library and tag data do not currently synchronize across devices or tabs via a backend.
 
@@ -239,4 +256,4 @@ There are **8** atmospheres in `ATMOSPHERES`:
 
 ## 7. Exact Next Development Step
 
-Fix the initial Discover loading effect so `npm run lint` passes. The smallest safe approach is to move initial genre/movie loading into a one-time data-loading effect or extract the async calls so the hook dependency graph is complete and synchronous `setState` calls are no longer made from the effect body. After lint passes, deploy the existing `api/tmdb.js` implementation and verify `/api/tmdb/discover/popular` through Discover; confirm `TMDB_READ_ACCESS_TOKEN` is configured in the Vercel Production environment if the request fails. Then continue with the static Home data and recommendation improvements.
+Verify a live deployment with `TMDB_READ_ACCESS_TOKEN` configured and test `/api/tmdb/movie/popular`, destination search/keyword requests, and destination discover requests. Continue with remaining static Home content and recommendation ranking improvements.
