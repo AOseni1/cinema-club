@@ -631,7 +631,9 @@ function Playlists({
                   : "border-white/10 hover:border-[#c49a5a]/60"
               }`}
             >
-              <span className="text-4xl">{collection.emoji}</span>
+              {"emoji" in collection && (
+                <span className="text-4xl">{collection.emoji}</span>
+              )}
 
               <h3 className="mt-6 text-xl font-medium">{collection.name}</h3>
 
@@ -694,7 +696,8 @@ function Playlists({
               </p>
 
               <h3 className="text-3xl font-light md:text-4xl">
-                {activeCollection.emoji} {activeCollection.name}
+                {"emoji" in activeCollection && `${activeCollection.emoji} `}
+                {activeCollection.name}
               </h3>
 
               <p className="mt-2 text-sm text-white/40">

@@ -15,9 +15,12 @@ import {
 import Discover from "./pages/Discover";
 import LibraryPage from "./pages/LibraryPage";
 import Playlists from "./pages/Playlists";
+import { DESTINATIONS } from "./data/destinations";
+import DestinationRecommendations from "./pages/DestinationRecommendations";
 
 const movies = [
   {
+    id: 438631, // Dune: Part Two TMDB ID
     title: "Dune: Part Two",
     year: "2024",
     genre: "Sci-Fi",
@@ -25,6 +28,7 @@ const movies = [
     poster: "https://image.tmdb.org/t/p/w500/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg",
   },
   {
+    id: 329867, // The Grand Budapest Hotel TMDB ID
     title: "The Grand Budapest Hotel",
     year: "2014",
     genre: "Comedy",
@@ -32,6 +36,7 @@ const movies = [
     poster: "https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg",
   },
   {
+    id: 157336, // Interstellar TMDB ID
     title: "Interstellar",
     year: "2014",
     genre: "Sci-Fi",
@@ -39,6 +44,7 @@ const movies = [
     poster: "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
   },
   {
+    id: 38009, // Lost in Translation TMDB ID
     title: "Lost in Translation",
     year: "2003",
     genre: "Drama",
@@ -46,36 +52,20 @@ const movies = [
     poster: "https://image.tmdb.org/t/p/w500/3jCLmYDIIiSMPujbwygNpqdpM8N.jpg",
   },
 ];
-
-const destinations = [
-  {
-    name: "New York City",
-    description: "Neon lights & late nights",
-    emoji: "🌃",
-    color: "from-blue-950 to-slate-900",
-  },
-  {
-    name: "Scottish Highlands",
-    description: "Mist, mountains & solitude",
-    emoji: "🏔️",
-    color: "from-emerald-950 to-green-900",
-  },
-  {
-    name: "Outer Space",
-    description: "Somewhere beyond Earth",
-    emoji: "🚀",
-    color: "from-indigo-950 to-purple-950",
-  },
-  {
-    name: "The Desert",
-    description: "Endless golden horizons",
-    emoji: "🏜️",
-    color: "from-amber-950 to-orange-900",
-  },
-];
+type MovieResponse = {
+  results: Array<{
+    id: number;
+    title: string;
+    release_date: string;
+    vote_average: number;
+    poster_path: string | null;
+  }>;
+};
 
 function App() {
-  const [selectedMovie] = useState<(typeof movies)[number] | null>(null);
+  const [selectedMovie, setSelectedMovie] = useState<
+    (typeof movies)[number] | null
+  >(null);
 
   const [selectedDestination, setSelectedDestination] = useState("");
 
@@ -104,11 +94,50 @@ function App() {
     setActiveNav(returnNav);
   }
 
-  const rollTheDice = () => {
-    const randomIndex = Math.floor(Math.random() * movies.length);
-    const randomMovie = movies[randomIndex];
+  const rollTheDice = async () => {
+    try {
+      // Fetch a random popular movie from TMDB
+      const response = await fetch("/api/tmdb/movie/popular");
 
-    setFeaturedMovie(randomMovie);
+      if (!response.ok) {
+        throw new Error(`TMDB returned status ${response.status}`);
+      }
+
+      const data: MovieResponse = await response.json();
+      const results = data.results ?? [];
+
+      if (results.length === 0) {
+        console.warn("No movies returned from TMDB");
+        return;
+      }
+
+      const randomIndex = Math.floor(Math.random() * results.length);
+      const randomMovie = results[randomIndex];
+
+      const formattedMovie = {
+        id: randomMovie.id,
+        title: randomMovie.title,
+        year: randomMovie.release_date
+          ? randomMovie.release_date.substring(0, 4)
+          : "Unknown",
+        genre: "Popular",
+        rating: randomMovie.vote_average?.toFixed(1) || "N/A",
+        poster: randomMovie.poster_path
+          ? `https://image.tmdb.org/t/p/w500${randomMovie.poster_path}`
+          : "/placeholder-poster.jpg",
+      };
+
+      setFeaturedMovie(formattedMovie);
+      setSelectedMovie(formattedMovie);
+    } catch (error) {
+      console.error("Failed to fetch random movie:", error);
+
+      const randomIndex = Math.floor(Math.random() * movies.length);
+      const fallbackMovie = movies[randomIndex];
+
+      setFeaturedMovie(fallbackMovie);
+      setSelectedMovie(fallbackMovie);
+    }
   };
 
   return (
@@ -239,6 +268,7 @@ function App() {
                   </button>
 
                   <button
+                    type="button"
                     onClick={rollTheDice}
                     className="flex items-center gap-2 rounded-full border border-white/20 px-7 py-3.5 text-sm text-white/85 transition hover:border-[#c49a5a]/60 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d4ad70]"
                   >
@@ -324,26 +354,48 @@ function App() {
               <Compass className="hidden text-[#c49a5a] md:block" size={28} />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {destinations.map((destination) => (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {DESTINATIONS.map((destination) => (
                 <button
                   key={destination.name}
-                  onClick={() => setSelectedDestination(destination.name)}
-                  className={`group rounded-2xl border bg-gradient-to-br ${destination.color} p-6 text-left transition duration-300 hover:-translate-y-1 ${
+                  onClick={() => {
+                    setSelectedDestination(destination.name);
+                    setActiveNav("Destination");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className={`group relative h-72 overflow-hidden rounded-2xl border text-left transition duration-500 hover:-translate-y-1 ${
                     selectedDestination === destination.name
                       ? "border-[#d4ad70]"
                       : "border-white/10 hover:border-[#c49a5a]/60"
                   }`}
                 >
-                  <span className="text-4xl">{destination.emoji}</span>
-                  <h4 className="mt-8 text-lg font-medium">
-                    {destination.name}
-                  </h4>
-                  <p className="mt-1 text-xs text-white/50">
-                    {destination.description}
-                  </p>
-                  <div className="mt-5 flex items-center gap-2 text-xs text-[#d4ad70]">
-                    Explore <ChevronRight size={14} />
+                  {destination.image ? (
+                    <img
+                      src={destination.image}
+                      alt={destination.name}
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110"
+                    />
+                  ) : (
+                    <div
+                      className={`absolute inset-0 bg-gradient-to-br ${destination.color}`}
+                    />
+                  )}
+
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent transition duration-300 group-hover:from-black/90" />
+
+                  <div className="absolute bottom-0 left-0 right-0 p-5">
+                    <h4 className="text-xl font-medium text-white">
+                      {destination.name}
+                    </h4>
+
+                    <p className="mt-2 text-xs leading-relaxed text-white/70">
+                      {destination.description}
+                    </p>
+
+                    <div className="mt-4 flex items-center gap-2 text-xs text-[#d4ad70] transition group-hover:gap-3">
+                      Explore <ChevronRight size={14} />
+                    </div>
                   </div>
                 </button>
               ))}
@@ -438,7 +490,20 @@ function App() {
         </main>
       ) : (
         <main className="mx-auto max-w-7xl min-h-screen px-6 py-12">
-          {activeNav === "Discover" ? (
+          {activeNav === "Destination" ? (
+            <DestinationRecommendations
+              destination={
+                DESTINATIONS.find(
+                  (destination) => destination.name === selectedDestination,
+                ) ?? DESTINATIONS[0]
+              }
+              onBack={() => {
+                setSelectedDestination("");
+                setActiveNav("Home");
+              }}
+              onExploreEnvironment={handleExploreEnvironment}
+            />
+          ) : activeNav === "Discover" ? (
             <Discover onExploreEnvironment={handleExploreEnvironment} />
           ) : activeNav === "My Library" ? (
             <LibraryPage onExploreEnvironment={handleExploreEnvironment} />
@@ -449,14 +514,11 @@ function App() {
               onBack={handleReturnFromPlaylists}
             />
           ) : (
-            // Keep your existing fallback
             <>
               <p className="mb-3 text-xs uppercase tracking-[0.35em] text-[#c49a5a]">
                 Cinema Club
               </p>
-
               <h2 className="text-4xl font-light">{activeNav}</h2>
-
               <p className="mt-4 text-sm text-white/50">
                 Your {activeNav.toLowerCase()} experience is coming together.
               </p>
